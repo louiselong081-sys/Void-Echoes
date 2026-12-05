@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Void Echoes is an online photography exhibition about absence, identity, and place.">
+  <meta name="theme-color" content="#090909">
+  <title>Void Echoes — An Online Exhibition</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="ripple.js" defer></script>
+  <script src="overview.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <div class="brand-group">
+        <span class="mark">Void Echoes</span><span class="creator">Long Louise</span>
+      </div>
+      <nav class="nav" aria-label="Exhibition sections"><a href="statement.html">Curatorial Statement</a><a href="body.html">Body</a><a href="dwelling.html">Dwelling</a><a href="landscape.html">Landscape</a><a href="overview.html">Overview</a></nav>
+      <button class="sound-control" type="button" aria-pressed="false" hidden>SOUND OFF</button>
+      <audio id="exhibition-audio" src="audio/background-soft.m4a" preload="auto" loop></audio>
+    </div>
+  </header>
+  <main tabindex="-1">
+    <div class="wrap">
+      <section class="hero" aria-labelledby="title">
+        <div class="hero-copy">
+          <p class="label">Online photography exhibition</p>
+          <h1 id="title">Void Echoes</h1>
+          <a class="action" href="statement.html">Start Exhibition</a>
+        </div>
+        <figure class="cover"><img src="images/3823.jpg" alt="A bright window and a pale mark in an otherwise dark room." fetchpriority="high" decoding="async">
+          <canvas class="photo-ripple" aria-hidden="true" hidden></canvas>
+          <button class="photo-trigger" type="button" aria-label="Create a ripple on the cover photograph" hidden></button>
+        </figure>
+      </section>
+      <div class="cover-meta">
+        <button class="photo-hint" type="button" hidden>Press for a ripple</button>
+        <p class="cover-caption">Cover image · John Divola, <a href="https://faculty.ucr.edu/~divola/PDF/DivolaLAXARTPR.pdf#page=1">75V02</a></p>
+      </div>
+      <nav class="section-previews" aria-label="Artwork previews"><a href="body.html"><img src="images/3801.jpg" alt="" loading="lazy" decoding="async"><span><span class="preview-title">Body</span><span class="preview-count">2 works</span></span></a><a href="dwelling.html"><img src="images/3819.jpg" alt="" loading="lazy" decoding="async"><span><span class="preview-title">Dwelling</span><span class="preview-count">4 works</span></span></a><a href="landscape.html"><img src="images/3828.jpg" alt="" loading="lazy" decoding="async"><span><span class="preview-title">Landscape</span><span class="preview-count">2 works</span></span></a></nav>
+    </div>
+  </main>
+</body>
+</html>
