@@ -55,6 +55,8 @@ function startExhibition() {
   let request;
   const roomNames = new Set(['', 'index', 'statement', 'body', 'dwelling', 'landscape', 'overview']);
   const directory = new URL('.', location.href).pathname;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let dissolveMasks;
 
   function mountRoom() {
     room = new AbortController();
@@ -62,6 +64,23 @@ function startExhibition() {
     const viewer = document.querySelector('.overview-dialog');
     if (cover) attachPhotoRipple(cover, document.querySelector('.cover-meta .photo-hint'), room.signal);
     if (viewer) mountOverview(viewer, room.signal);
+    if (!dissolveMasks && !reducedMotion.matches && document.querySelector('.statement')) {
+      dissolveMasks = Array.from({ length: 6 }, (_, frame) => {
+        const mask = new Image();
+        mask.src = `effects/dissolve-${frame + 1}.png`;
+        return mask;
+      });
+    }
+  }
+
+  async function dissolveStatement(statement, signal) {
+    const reset = () => statement.classList.remove('is-dissolving');
+    signal.addEventListener('abort', reset, { once: true });
+    statement.classList.add('is-dissolving');
+    const title = statement.querySelector('h1');
+    await Promise.allSettled(title.getAnimations().map(animation => animation.finished));
+    signal.removeEventListener('abort', reset);
+    reset();
   }
 
   function scrollToRoom(url, top) {
@@ -84,6 +103,13 @@ function startExhibition() {
       const replacements = parts.map(selector => page.querySelector(selector));
       if (replacements.some(node => !node)) throw new Error('Exhibition page incomplete');
       if (current.signal.aborted) return;
+
+      const statement = document.querySelector('.statement');
+      const destination = url.pathname.replace(/\.html$/, '');
+      if (!fromHistory && statement && destination === directory + 'body' && !reducedMotion.matches) {
+        await dissolveStatement(statement, current.signal);
+        if (current.signal.aborted) return;
+      }
 
       if (!fromHistory) {
         history.replaceState({ exhibitionTop: window.scrollY }, '');

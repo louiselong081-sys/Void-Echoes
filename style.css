@@ -174,12 +174,48 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 
 
 .statement {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(225px, .85fr) minmax(0, 1fr);
   gap: var(--gutter);
   padding: clamp(38px, 7vw, 105px) 0;
   border-block: 1px solid var(--line);
   margin-block: clamp(36px, 6vw, 88px) 45px;
+}
+.statement::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: url("effects/film-grain.png") repeat;
+  opacity: .25;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .statement::after { animation: statement-grain .95s steps(1) infinite; }
+  .statement.is-dissolving :is(.statement-heading h1, .statement-heading p, .statement-copy > *) {
+    animation: statement-dissolve .65s linear both;
+  }
+}
+@keyframes statement-grain {
+  0%, 100% { background-position: 0 0; }
+  14% { background-position: 27px -19px; }
+  28% { background-position: -47px 33px; }
+  42% { background-position: 61px 49px; }
+  56% { background-position: -12px -72px; }
+  70% { background-position: 36px 92px; }
+  84% { background-position: -83px -28px; }
+}
+@keyframes statement-dissolve {
+  0%   { opacity: 1; mask-image: none; }
+  14%  { mask-image: url("effects/dissolve-1.png"); }
+  28%  { mask-image: url("effects/dissolve-2.png"); }
+  42%  { mask-image: url("effects/dissolve-3.png"); }
+  56%  { mask-image: url("effects/dissolve-4.png"); }
+  70%  { mask-image: url("effects/dissolve-5.png"); }
+  84%  { mask-image: url("effects/dissolve-6.png"); }
+  100% { opacity: 0; mask-image: url("effects/dissolve-6.png"); }
 }
 .statement-heading {
   position: relative;
