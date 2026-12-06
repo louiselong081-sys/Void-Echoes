@@ -113,26 +113,25 @@ function startExhibition() {
         words.push(numeral);
       }
 
-      const visibleWords = words.flatMap(word => {
+      const visibleWords = words.filter(word => {
         const bounds = word.getBoundingClientRect();
-        return bounds.bottom > 0 && bounds.top < innerHeight ? [{ word, bounds }] : [];
+        return bounds.bottom > 0 && bounds.top < innerHeight;
       });
-      visibleWords.forEach(({ word, bounds }, index) => {
-        const drift = Math.min(innerWidth * .16, 78) + Math.random() * 24;
-        const lift = 26 + Math.random() * 26;
-        // Let the breeze cross the page so notes and text in the same area lift together.
-        const delay = Math.max(0, bounds.left) / innerWidth * 230 + Math.random() * 120;
+      visibleWords.forEach((word, index) => {
+        const drift = 52 + Math.random() * 42;
+        const lift = 14 + Math.random() * 18;
+        const delay = Math.min(index, 140) * 1.25 + Math.random() * 165;
         if (index % 11 === 0) {
           word.classList.add('statement-wind-dust');
-          word.style.setProperty('--dust-delay', `${delay + 440}ms`);
+          word.style.setProperty('--dust-delay', `${delay + 160}ms`);
         }
         animations.push(word.animate([
-          { left: '0px', top: '0px', opacity: 1, easing: 'ease-in-out' },
-          { left: `${drift * .12}px`, top: `${-lift * .37}px`, opacity: .94, offset: .26, easing: 'ease-in-out' },
-          { left: `${drift * .42}px`, top: `${-lift * .53}px`, opacity: .67, offset: .53, easing: 'ease-in-out' },
-          { left: `${drift * .79}px`, top: `${-lift * .87}px`, opacity: .24, offset: .79, easing: 'ease-out' },
+          { left: '0px', top: '0px', opacity: 1 },
+          { left: `${drift * .11}px`, top: `${-lift * .20}px`, opacity: .92, offset: .24 },
+          { left: `${drift * .48}px`, top: `${-lift * .48}px`, opacity: .59, offset: .56 },
+          { left: `${drift * .81}px`, top: `${-lift * .85}px`, opacity: .18, offset: .81 },
           { left: `${drift}px`, top: `${-lift}px`, opacity: 0 },
-        ], { duration: 1920 + Math.random() * 200, delay, fill: 'both' }));
+        ], { duration: 1710 + Math.random() * 160, delay, easing: 'cubic-bezier(.29,.12,.48,.98)', fill: 'both' }));
       });
       await Promise.allSettled(animations.map(animation => animation.finished));
     } finally {
