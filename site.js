@@ -65,20 +65,33 @@ function startExhibition() {
     if (viewer) mountOverview(viewer, room.signal);
   }
 
-  async function dissolveStatement(statement, signal) {
+  async function dissolveStatement(statement, signal, nextRoom) {
     const animations = [];
     const wrappedText = [];
     const noteMarkers = [];
     const words = [];
     const cancel = () => animations.forEach(animation => animation.cancel());
-    const blocks = statement.querySelectorAll('.statement-heading > *, .statement-copy > p, .statement-notes :is(h2, li), .statement-exit a');
-    signal.addEventListener('abort', cancel, { once: true });
+    const blocks = [...statement.querySelectorAll('.statement-heading > *, .statement-copy > p, .statement-notes :is(h2, li), .statement-exit a')].filter(block => {
+      const bounds = block.getBoundingClientRect();
+      return bounds.bottom > 0 && bounds.top < innerHeight;
+    });
+    function restore() {
+      cancel();
+      for (const { block, marker } of noteMarkers.splice(0)) {
+        marker.remove();
+        block.classList.remove('statement-wind-list-item');
+      }
+      for (const { node, parts } of wrappedText.splice(0)) {
+        parts[0].replaceWith(node);
+        parts.slice(1).forEach(part => part.remove());
+      }
+      statement.classList.remove('is-dissolving');
+    }
+    signal.addEventListener('abort', restore, { once: true });
     reducedMotion.addEventListener('change', cancel, { once: true });
     statement.classList.add('is-dissolving');
     try {
       for (const block of blocks) {
-        const bounds = block.getBoundingClientRect();
-        if (bounds.bottom <= 0 || bounds.top >= innerHeight) continue;
         if (block.matches('.statement-notes ol > li')) {
           const marker = document.createElement('span');
           const numeral = document.createElement('span');
@@ -120,7 +133,7 @@ function startExhibition() {
       visibleWords.forEach((word, index) => {
         const drift = 52 + Math.random() * 42;
         const lift = 14 + Math.random() * 18;
-        const delay = Math.min(index, 140) * 1.25 + Math.random() * 165;
+        const delay = index === 0 ? 0 : Math.min(index, 140) * 1.25 + Math.random() * 165;
         if (index % 11 === 0) {
           word.classList.add('statement-wind-dust');
           word.style.setProperty('--dust-delay', `${delay + 160}ms`);
@@ -133,20 +146,15 @@ function startExhibition() {
           { left: `${drift}px`, top: `${-lift}px`, opacity: 0 },
         ], { duration: 1710 + Math.random() * 160, delay, easing: 'cubic-bezier(.29,.12,.48,.98)', fill: 'both' }));
       });
-      await Promise.allSettled(animations.map(animation => animation.finished));
+      const [page] = await Promise.all([
+        nextRoom,
+        Promise.allSettled(animations.map(animation => animation.finished)),
+      ]);
+      return page;
     } finally {
-      signal.removeEventListener('abort', cancel);
+      signal.removeEventListener('abort', restore);
       reducedMotion.removeEventListener('change', cancel);
-      cancel();
-      for (const { block, marker } of noteMarkers) {
-        marker.remove();
-        block.classList.remove('statement-wind-list-item');
-      }
-      for (const { node, parts } of wrappedText) {
-        parts[0].replaceWith(node);
-        parts.slice(1).forEach(part => part.remove());
-      }
-      statement.classList.remove('is-dissolving');
+      if (!signal.aborted) restore();
     }
   }
 
@@ -158,25 +166,26 @@ function startExhibition() {
     } else window.scrollTo(0, 0);
   }
 
+  async function loadRoom(url, signal) {
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error('Exhibition page unavailable');
+    return new DOMParser().parseFromString(await response.text(), 'text/html');
+  }
+
   async function navigate(url, fromHistory) {
     request?.abort();
     const current = request = new AbortController();
     const top = fromHistory ? history.state?.exhibitionTop : undefined;
     try {
-      const response = await fetch(url, { signal: current.signal });
-      if (!response.ok) throw new Error('Exhibition page unavailable');
-      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const nextRoom = loadRoom(url, current.signal);
+      const statement = document.querySelector('.statement');
+      const destination = url.pathname.replace(/\.html$/, '');
+      const shouldDissolve = !fromHistory && statement && destination === directory + 'body' && !reducedMotion.matches;
+      const page = await (shouldDissolve ? dissolveStatement(statement, current.signal, nextRoom) : nextRoom);
+      if (current.signal.aborted) return;
       const parts = ['main', '.bar .brand-group', '.bar .nav'];
       const replacements = parts.map(selector => page.querySelector(selector));
       if (replacements.some(node => !node)) throw new Error('Exhibition page incomplete');
-      if (current.signal.aborted) return;
-
-      const statement = document.querySelector('.statement');
-      const destination = url.pathname.replace(/\.html$/, '');
-      if (!fromHistory && statement && destination === directory + 'body' && !reducedMotion.matches) {
-        await dissolveStatement(statement, current.signal);
-        if (current.signal.aborted) return;
-      }
 
       if (!fromHistory) {
         history.replaceState({ exhibitionTop: window.scrollY }, '');
