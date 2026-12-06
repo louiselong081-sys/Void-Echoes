@@ -207,8 +207,8 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 .statement.is-dissolving { overflow: clip; overflow-clip-margin: 12px; }
 .statement.is-dissolving::after {
   animation-play-state: paused;
-  opacity: .07;
-  transition: opacity 1.7s ease;
+  opacity: .15;
+  transition: opacity 2.2s ease-in-out;
 }
 .statement-wind-word { position: relative; }
 .statement-wind-list-item { position: relative; }
@@ -231,12 +231,12 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   background: currentColor;
   box-shadow: 5px 1px currentColor, -3px -4px currentColor;
   pointer-events: none;
-  animation: statement-dust 1.2s ease-out var(--dust-delay) both;
+  animation: statement-dust 1.35s ease-in-out var(--dust-delay) both;
 }
 @keyframes statement-dust {
   0% { opacity: 0; transform: translate(0, 0); }
-  40% { opacity: .42; }
-  100% { opacity: 0; transform: translate(34px, -12px); }
+  40% { opacity: .28; }
+  100% { opacity: 0; transform: translate(38px, -23px); }
 }
 .statement-heading {
   position: relative;
