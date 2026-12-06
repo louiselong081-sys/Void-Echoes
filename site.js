@@ -56,7 +56,6 @@ function startExhibition() {
   const roomNames = new Set(['', 'index', 'statement', 'body', 'dwelling', 'landscape', 'overview']);
   const directory = new URL('.', location.href).pathname;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let dissolveMasks;
 
   function mountRoom() {
     room = new AbortController();
@@ -64,23 +63,70 @@ function startExhibition() {
     const viewer = document.querySelector('.overview-dialog');
     if (cover) attachPhotoRipple(cover, document.querySelector('.cover-meta .photo-hint'), room.signal);
     if (viewer) mountOverview(viewer, room.signal);
-    if (!dissolveMasks && !reducedMotion.matches && document.querySelector('.statement')) {
-      dissolveMasks = Array.from({ length: 6 }, (_, frame) => {
-        const mask = new Image();
-        mask.src = `effects/dissolve-${frame + 1}.png`;
-        return mask;
-      });
-    }
   }
 
   async function dissolveStatement(statement, signal) {
-    const reset = () => statement.classList.remove('is-dissolving');
-    signal.addEventListener('abort', reset, { once: true });
+    const animations = [];
+    const wrappedText = [];
+    const words = [];
+    const cancel = () => animations.forEach(animation => animation.cancel());
+    const blocks = statement.querySelectorAll('.statement-heading > *, .statement-copy > p, .statement-notes :is(h2, li), .statement-exit a');
+    signal.addEventListener('abort', cancel, { once: true });
+    reducedMotion.addEventListener('change', cancel, { once: true });
     statement.classList.add('is-dissolving');
-    const title = statement.querySelector('h1');
-    await Promise.allSettled(title.getAnimations().map(animation => animation.finished));
-    signal.removeEventListener('abort', reset);
-    reset();
+    try {
+      for (const block of blocks) {
+        const bounds = block.getBoundingClientRect();
+        if (bounds.bottom <= 0 || bounds.top >= innerHeight) continue;
+        const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+        const textNodes = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (/\S/.test(node.data)) textNodes.push(node);
+        }
+        for (const node of textNodes) {
+          const parts = node.data.match(/\s+|\S+/g).map(part => {
+            if (!/\S/.test(part)) return document.createTextNode(part);
+            const word = document.createElement('span');
+            word.className = 'statement-wind-word';
+            word.textContent = part;
+            words.push(word);
+            return word;
+          });
+          node.replaceWith(...parts);
+          wrappedText.push({ node, parts });
+        }
+      }
+
+      const visibleWords = words.filter(word => {
+        const bounds = word.getBoundingClientRect();
+        return bounds.bottom > 0 && bounds.top < innerHeight;
+      });
+      visibleWords.forEach((word, index) => {
+        const drift = 35 + Math.random() * 90;
+        const lift = 8 + Math.random() * 34;
+        const delay = Math.random() * 395;
+        if (index % 8 === 0) {
+          word.classList.add('statement-wind-dust');
+          word.style.setProperty('--dust-delay', `${delay + 160}ms`);
+        }
+        animations.push(word.animate([
+          { left: '0px', top: '0px', opacity: 1 },
+          { left: `${drift * .12}px`, top: `${-lift * .12}px`, opacity: .94, offset: .27 },
+          { left: `${drift * .78}px`, top: `${-lift * .66}px`, opacity: .29, offset: .77 },
+          { left: `${drift}px`, top: `${-lift}px`, opacity: 0 },
+        ], { duration: 1375 + Math.random() * 230, delay, easing: 'cubic-bezier(.36,.1,.55,.93)', fill: 'both' }));
+      });
+      await Promise.allSettled(animations.map(animation => animation.finished));
+    } finally {
+      signal.removeEventListener('abort', cancel);
+      reducedMotion.removeEventListener('change', cancel);
+      cancel();
+      for (const { node, parts } of wrappedText) {
+        parts[0].replaceWith(node);
+        parts.slice(1).forEach(part => part.remove());
+      }
+      statement.classList.remove('is-dissolving');
+    }
   }
 
   function scrollToRoom(url, top) {

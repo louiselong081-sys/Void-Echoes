@@ -194,9 +194,6 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .statement::after { animation: statement-grain .95s steps(1) infinite; }
-  .statement.is-dissolving :is(.statement-heading h1, .statement-heading p, .statement-copy > *) {
-    animation: statement-dissolve .65s linear both;
-  }
 }
 @keyframes statement-grain {
   0%, 100% { background-position: 0 0; }
@@ -207,15 +204,30 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   70% { background-position: 36px 92px; }
   84% { background-position: -83px -28px; }
 }
-@keyframes statement-dissolve {
-  0%   { opacity: 1; mask-image: none; }
-  14%  { mask-image: url("effects/dissolve-1.png"); }
-  28%  { mask-image: url("effects/dissolve-2.png"); }
-  42%  { mask-image: url("effects/dissolve-3.png"); }
-  56%  { mask-image: url("effects/dissolve-4.png"); }
-  70%  { mask-image: url("effects/dissolve-5.png"); }
-  84%  { mask-image: url("effects/dissolve-6.png"); }
-  100% { opacity: 0; mask-image: url("effects/dissolve-6.png"); }
+.statement.is-dissolving { overflow: clip; overflow-clip-margin: 12px; }
+.statement.is-dissolving::after {
+  animation-play-state: paused;
+  opacity: .07;
+  transition: opacity 1.7s ease;
+}
+.statement-wind-word { position: relative; }
+.statement-wind-dust::after {
+  content: "";
+  position: absolute;
+  left: 40%;
+  top: .55em;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 5px 1px currentColor, -3px -4px currentColor;
+  pointer-events: none;
+  animation: statement-dust 1.2s ease-out var(--dust-delay) both;
+}
+@keyframes statement-dust {
+  0% { opacity: 0; transform: translate(0, 0); }
+  35% { opacity: .55; }
+  100% { opacity: 0; transform: translate(48px, -15px); }
 }
 .statement-heading {
   position: relative;
