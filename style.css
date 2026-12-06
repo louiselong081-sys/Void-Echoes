@@ -211,6 +211,15 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   transition: opacity 1.7s ease;
 }
 .statement-wind-word { position: relative; }
+.statement-wind-list-item { position: relative; }
+.statement-wind-list-item::marker { color: transparent; }
+.statement-wind-marker {
+  position: absolute;
+  inset-inline-end: calc(100% + .25em);
+  top: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .statement-wind-dust::after {
   content: "";
   position: absolute;
@@ -226,8 +235,8 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 }
 @keyframes statement-dust {
   0% { opacity: 0; transform: translate(0, 0); }
-  35% { opacity: .55; }
-  100% { opacity: 0; transform: translate(48px, -15px); }
+  40% { opacity: .42; }
+  100% { opacity: 0; transform: translate(34px, -12px); }
 }
 .statement-heading {
   position: relative;

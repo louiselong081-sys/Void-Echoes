@@ -68,6 +68,7 @@ function startExhibition() {
   async function dissolveStatement(statement, signal) {
     const animations = [];
     const wrappedText = [];
+    const noteMarkers = [];
     const words = [];
     const cancel = () => animations.forEach(animation => animation.cancel());
     const blocks = statement.querySelectorAll('.statement-heading > *, .statement-copy > p, .statement-notes :is(h2, li), .statement-exit a');
@@ -78,6 +79,16 @@ function startExhibition() {
       for (const block of blocks) {
         const bounds = block.getBoundingClientRect();
         if (bounds.bottom <= 0 || bounds.top >= innerHeight) continue;
+        if (block.matches('.statement-notes ol > li')) {
+          const marker = document.createElement('span');
+          const numeral = document.createElement('span');
+          marker.className = 'statement-wind-marker';
+          marker.setAttribute('aria-hidden', 'true');
+          numeral.className = 'statement-wind-word';
+          numeral.textContent = `${[...block.parentElement.children].indexOf(block) + 1}.`;
+          marker.append(numeral);
+          noteMarkers.push({ block, marker, numeral });
+        }
         const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
         const textNodes = [];
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -96,31 +107,41 @@ function startExhibition() {
           wrappedText.push({ node, parts });
         }
       }
+      for (const { block, marker, numeral } of noteMarkers) {
+        block.classList.add('statement-wind-list-item');
+        block.prepend(marker);
+        words.push(numeral);
+      }
 
       const visibleWords = words.filter(word => {
         const bounds = word.getBoundingClientRect();
         return bounds.bottom > 0 && bounds.top < innerHeight;
       });
       visibleWords.forEach((word, index) => {
-        const drift = 35 + Math.random() * 90;
-        const lift = 8 + Math.random() * 34;
-        const delay = Math.random() * 395;
-        if (index % 8 === 0) {
+        const drift = 52 + Math.random() * 42;
+        const lift = 14 + Math.random() * 18;
+        const delay = Math.min(index, 140) * 1.25 + Math.random() * 165;
+        if (index % 11 === 0) {
           word.classList.add('statement-wind-dust');
           word.style.setProperty('--dust-delay', `${delay + 160}ms`);
         }
         animations.push(word.animate([
           { left: '0px', top: '0px', opacity: 1 },
-          { left: `${drift * .12}px`, top: `${-lift * .12}px`, opacity: .94, offset: .27 },
-          { left: `${drift * .78}px`, top: `${-lift * .66}px`, opacity: .29, offset: .77 },
+          { left: `${drift * .11}px`, top: `${-lift * .20}px`, opacity: .92, offset: .24 },
+          { left: `${drift * .48}px`, top: `${-lift * .48}px`, opacity: .59, offset: .56 },
+          { left: `${drift * .81}px`, top: `${-lift * .85}px`, opacity: .18, offset: .81 },
           { left: `${drift}px`, top: `${-lift}px`, opacity: 0 },
-        ], { duration: 1375 + Math.random() * 230, delay, easing: 'cubic-bezier(.36,.1,.55,.93)', fill: 'both' }));
+        ], { duration: 1710 + Math.random() * 160, delay, easing: 'cubic-bezier(.29,.12,.48,.98)', fill: 'both' }));
       });
       await Promise.allSettled(animations.map(animation => animation.finished));
     } finally {
       signal.removeEventListener('abort', cancel);
       reducedMotion.removeEventListener('change', cancel);
       cancel();
+      for (const { block, marker } of noteMarkers) {
+        marker.remove();
+        block.classList.remove('statement-wind-list-item');
+      }
       for (const { node, parts } of wrappedText) {
         parts[0].replaceWith(node);
         parts.slice(1).forEach(part => part.remove());
