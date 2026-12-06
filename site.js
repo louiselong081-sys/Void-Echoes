@@ -134,7 +134,7 @@ function startExhibition() {
         const drift = 52 + Math.random() * 42;
         const lift = 14 + Math.random() * 18;
         const delay = index === 0 ? 0 : Math.min(index, 140) * 1.25 + Math.random() * 165;
-        if (index % 11 === 0) {
+        if (index % 11 === 0 && !word.closest('.statement-notes, .note-ref')) {
           word.classList.add('statement-wind-dust');
           word.style.setProperty('--dust-delay', `${delay + 160}ms`);
         }
@@ -146,6 +146,16 @@ function startExhibition() {
           { left: `${drift}px`, top: `${-lift}px`, opacity: 0 },
         ], { duration: 1710 + Math.random() * 160, delay, easing: 'cubic-bezier(.29,.12,.48,.98)', fill: 'both' }));
       });
+      const fade = { duration: 1710, easing: 'ease-in-out', fill: 'both' };
+      const notes = statement.querySelector('.statement-notes');
+      const exit = statement.querySelector('.statement-exit');
+      for (const section of [statement, notes].filter(Boolean)) {
+        animations.push(section.animate([
+          { borderColor: getComputedStyle(section).borderColor },
+          { borderColor: 'transparent' },
+        ], fade));
+      }
+      if (exit) animations.push(exit.animate([{ opacity: 1 }, { opacity: 0 }], fade));
       const [page] = await Promise.all([
         nextRoom,
         Promise.allSettled(animations.map(animation => animation.finished)),
